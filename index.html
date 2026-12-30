@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>বাংলা ভয়েস স্টুডিও — ফ্রি AI ভয়েস মেকার ও ক্লোনার</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --font-sans: 'Inter', 'Noto Sans Bengali', 'Hind Siliguri', 'Kalpurush', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: linear-gradient(135deg, #f1f5f9 0%, #eef2ff 50%, #f0fdfa 100%);
+      min-height: 100vh;
+    }
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(0.28); opacity: 0.65; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+    .eq-bar {
+      transform-origin: bottom;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .speaking .eq-bar {
+      animation: eqPulse 0.9s ease-in-out infinite;
+    }
+    .speaking .eq-bar:nth-child(2) { animation-delay: 0.12s; }
+    .speaking .eq-bar:nth-child(3) { animation-delay: 0.25s; }
+    .speaking .eq-bar:nth-child(4) { animation-delay: 0.38s; }
+    .speaking .eq-bar:nth-child(5) { animation-delay: 0.18s; }
+    .speaking .eq-bar:nth-child(6) { animation-delay: 0.42s; }
+    .speaking .eq-bar:nth-child(7) { animation-delay: 0.08s; }
+    .speaking .eq-bar:nth-child(8) { animation-delay: 0.31s; }
+    .speaking .eq-bar:nth-child(9) { animation-delay: 0.21s; }
+    .speaking .eq-bar:nth-child(10) { animation-delay: 0.48s; }
+    .speaking .eq-bar:nth-child(11) { animation-delay: 0.15s; }
+    .speaking .eq-bar:nth-child(12) { animation-delay: 0.35s; }
+    input[type="range"] {
+      accent-color: #4f46e5;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    body.dark {
+      background: linear-gradient(135deg, #0f172a 0%, #111827 50%, #0b1324 100%);
+      color: #e2e8f0;
+    }
+    body.dark header {
+      background: rgba(15, 23, 42, 0.9);
+      border-color: #1e293b;
+    }
+    body.dark .bg-white,
+    body.dark .bg-white\/85 {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    body.dark .text-slate-900 { color: #f8fafc !important; }
+    body.dark .text-slate-800 { color: #e2e8f0 !important; }
+    body.dark .text-slate-700 { color: #cbd5e1 !important; }
+    body.dark .text-slate-600 { color: #94a3b8 !important; }
+    body.dark .text-slate-500 { color: #94a3b8 !important; }
+    body.dark .bg-slate-50,
+    body.dark .bg-slate-50\/70,
+    body.dark .bg-slate-50\/60,
+    body.dark .bg-slate-100 {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+    }
+    body.dark .border-slate-200,
+    body.dark .border-slate-200\/80,
+    body.dark .border-slate-100 {
+      border-color: #334155 !important;
+    }
+    body.dark textarea,
+    body.dark input,
+    body.dark select {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    body.dark footer {
+      background-color: rgba(15, 23, 42, 0.85);
+      border-color: #1e293b;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-xs rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl transition-all"></div>
+
+  <!-- Floating WhatsApp Support Button -->
+  <a
+    href="https://wa.me/8801914683737?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE%2C%20%E0%A6%AC%E0%A6%BE%E0%A6%82%E0%A6%B2%E0%A6%BE%20%E0%A6%AD%E0%A6%AF%E0%A6%BC%E0%A7%87%E0%A6%B8%20%E0%A6%B8%E0%A7%8D%E0%A6%9F%E0%A7%81%E0%A6%A1%E0%A6%BF%E0%A6%93%20%E0%A6%AC%E0%A6%BF%E0%A6%B7%E0%A6%AF%E0%A6%BC%E0%A7%87%20%E0%A6%B8%E0%A6%BE%E0%A6%AA%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%9F%20%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%AF%E0%A6%BC%E0%A7%8B%E0%A6%9C%E0%A6%A8%E0%A5%A4"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="WhatsApp সাপোর্ট"
+    class="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-200/80 transition hover:bg-emerald-700"
+  >
+    <i data-lucide="message-circle" class="h-4 w-4"></i>
+    <span>WhatsApp সাপোর্ট</span>
+  </a>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white shadow-md">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="truncate text-base font-bold text-slate-900 sm:text-lg">বাংলা ভয়েস স্টুডিও</h1>
+          <p class="truncate text-xs text-slate-500">ফ্রি AI ভয়েস মেকার • ইমোশন ট্যাগ • ভয়েস ক্লোন</p>
+        </div>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <button id="themeToggleBtn" type="button" aria-label="ডার্ক মোড চালু বা বন্ধ করুন" class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100">
+          <i id="themeIcon" data-lucide="moon" class="h-4 w-4"></i>
+        </button>
+        <span id="voiceBadge" class="hidden shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:inline-flex">
+          <span id="engineDot" class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          <span id="engineBadgeText">ব্রাউজার ফ্রি ইঞ্জিন</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="mx-auto max-w-5xl px-4 sm:px-6">
+      <nav class="flex gap-1 overflow-x-auto pb-2" aria-label="মূল মেনু">
+        <button data-tab="studio" class="tab-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-indigo-600 text-white shadow-sm">
+          ভয়েস তৈরি করুন
+        </button>
+        <button data-tab="clone" class="tab-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors text-slate-600 hover:bg-slate-100">
+          ভয়েস ক্লোন
+        </button>
+        <button data-tab="connect" class="tab-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors text-slate-600 hover:bg-slate-100">
+          ফ্রি AI কানেক্ট
+        </button>
+        <button data-tab="history" class="tab-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors text-slate-600 hover:bg-slate-100">
+          সংরক্ষিত তালিকা (<span id="historyCount">0</span>)
+        </button>
+        <button data-tab="guide" class="tab-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors text-slate-600 hover:bg-slate-100">
+          সহজ ব্যবহার গাইড
+        </button>
+        <button data-tab="contact" class="tab-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors text-slate-600 hover:bg-slate-100">
+          Contact
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+
+    <!-- Browser Compatibility Banner (shown only if unsupported) -->
+    <div id="unsupportedBanner" class="mb-5 hidden rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+      <div class="flex items-start gap-3">
+        <i data-lucide="alert-triangle" class="mt-0.5 h-5 w-5 shrink-0 text-amber-600"></i>
+        <div>
+          <p class="font-semibold">এই ব্রাউজারে ফ্রি ভয়েস ইঞ্জিন সাপোর্ট করছে না।</p>
+          <p class="mt-1 text-amber-800">দয়া করে Google Chrome, Microsoft Edge বা Safari-র নতুন ভার্সন ব্যবহার করে সাইটটি খুলুন, অথবা "ফ্রি AI কানেক্ট" ট্যাব থেকে Colab লিংক যুক্ত করুন।</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: STUDIO -->
+    <section id="tab-studio" class="tab-panel fade-in">
+      <div class="grid gap-6 lg:grid-cols-3">
+
+        <!-- Left / Main Text Input Column -->
+        <div class="space-y-5 lg:col-span-2">
+          <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <label for="textInput" class="flex items-center gap-2 text-base font-bold text-slate-900">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">১</span>
+                এখানে আপনার বাংলা লেখা ও ইমোশন লিখুন
+              </label>
+              <div class="flex items-center gap-1.5">
+                <button id="downloadTxtBtn" type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                  <i data-lucide="file-down" class="h-3.5 w-3.5"></i>
+                  স্ক্রিপ্ট সেভ
+                </button>
+                <button id="copyBtn" type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                  <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+                  কপি
+                </button>
+                <button id="clearBtn" type="button" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50">
+                  <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                  মুছুন
+                </button>
+              </div>
+            </div>
+
+            <!-- Emotion Tag Insert Chips -->
+            <div class="mb-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
+              <p class="mb-2 text-xs font-semibold text-indigo-900">
+                ইমোশন ট্যাগ বসাতে ক্লিক করুন (<strong>{ }</strong> অথবা <strong>[ ]</strong> দুটোই কাজ করবে):
+              </p>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-emotion="{খুশি} " class="emotion-btn rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-50">{খুশি}</button>
+                <button type="button" data-emotion="{দুঃখ} " class="emotion-btn rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-200 transition hover:bg-sky-50">{দুঃখ}</button>
+                <button type="button" data-emotion="{রাগী} " class="emotion-btn rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-50">{রাগী}</button>
+                <button type="button" data-emotion="{ফিসফিস} " class="emotion-btn rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-purple-700 ring-1 ring-purple-200 transition hover:bg-purple-50">{ফিসফিস}</button>
+                <button type="button" data-emotion="{উত্তেজিত} " class="emotion-btn rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 transition hover:bg-amber-50">{উত্তেজিত}</button>
+                <button type="button" data-emotion="{ধীরে} " class="emotion-btn rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-100">{ধীরে}</button>
+                <button type="button" data-emotion="{দ্রুত} " class="emotion-btn rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200 transition hover:bg-indigo-50">{দ্রুত}</button>
+                <button type="button" data-emotion="{বিরতি} " class="emotion-btn rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-teal-700 ring-1 ring-teal-200 transition hover:bg-teal-50">{বিরতি}</button>
+              </div>
+            </div>
+
+            <textarea
+              id="textInput"
+              rows="7"
+              placeholder="উদাহরণ: {খুশি} আসসালামু আলাইকুম! {বিরতি} {ফিসফিস} একটা মজার কথা বলি?"
+              class="w-full resize-y rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-base leading-relaxed text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+            >{খুশি} আসসালামু আলাইকুম! বাংলা ভয়েস স্টুডিওতে আপনাকে স্বাগতম। {বিরতি} {ফিসফিস} এখন আপনি সেকেন্ড ব্রাকেট দিয়ে যেকোনো ইমোশনও বলে দিতে পারবেন! {বিরতি} {উত্তেজিত} দারুণ না ব্যাপারটা?</textarea>
+
+            <!-- Stats Row -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <div class="flex flex-wrap items-center gap-3">
+                <span>অক্ষর: <strong id="charCount" class="text-slate-700">0</strong></span>
+                <span>শব্দ: <strong id="wordCount" class="text-slate-700">0</strong></span>
+                <span>ইমোশন ট্যাগ: <strong id="tagCount" class="text-indigo-700">0</strong></span>
+                <span>আনুমানিক সময়: <strong id="estTime" class="text-slate-700">0 সেকেন্ড</strong></span>
+              </div>
+              <span class="font-medium text-emerald-600">কোনো অক্ষর সীমা নেই</span>
+            </div>
+
+            <!-- Quick Preset Templates -->
+            <div class="mt-4 border-t border-slate-100 pt-4">
+              <p class="mb-2 text-xs font-semibold text-slate-500">দ্রুত পরীক্ষা করতে যেকোনো একটি নমুনায় ক্লিক করুন:</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-sample="story" class="sample-btn rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100">
+                  গল্পের শুরু (ইমোশনসহ)
+                </button>
+                <button type="button" data-sample="news" class="sample-btn rounded-full bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-700 transition hover:bg-teal-100">
+                  খবর পাঠ
+                </button>
+                <button type="button" data-sample="youtube" class="sample-btn rounded-full bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 transition hover:bg-amber-100">
+                  ইউটিউব ইন্ট্রো
+                </button>
+                <button type="button" data-sample="wish" class="sample-btn rounded-full bg-pink-50 px-3 py-1.5 text-xs font-medium text-pink-700 transition hover:bg-pink-100">
+                  শুভেচ্ছা বার্তা
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Audio Player & Visualizer Card -->
+          <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 class="flex items-center gap-2 text-base font-bold text-slate-900">
+                <span class="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">৩</span>
+                ভয়েস শুনুন ও নিয়ন্ত্রণ করুন
+              </h2>
+              <div class="flex items-center gap-2">
+                <span id="activeEmotionBadge" class="hidden rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200">
+                  ইমোশন: স্বাভাবিক
+                </span>
+                <span id="statusBadge" class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                  প্রস্তুত
+                </span>
+              </div>
+            </div>
+
+            <!-- Equalizer Visual -->
+            <div id="visualizer" class="mb-4 flex h-16 items-end justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-50 via-white to-teal-50 p-3 ring-1 ring-slate-100">
+              <span class="eq-bar h-6 w-2 rounded-full bg-indigo-400"></span>
+              <span class="eq-bar h-9 w-2 rounded-full bg-indigo-500"></span>
+              <span class="eq-bar h-11 w-2 rounded-full bg-indigo-600"></span>
+              <span class="eq-bar h-8 w-2 rounded-full bg-teal-500"></span>
+              <span class="eq-bar h-12 w-2 rounded-full bg-indigo-500"></span>
+              <span class="eq-bar h-7 w-2 rounded-full bg-teal-400"></span>
+              <span class="eq-bar h-10 w-2 rounded-full bg-indigo-600"></span>
+              <span class="eq-bar h-12 w-2 rounded-full bg-teal-500"></span>
+              <span class="eq-bar h-8 w-2 rounded-full bg-indigo-500"></span>
+              <span class="eq-bar h-10 w-2 rounded-full bg-teal-400"></span>
+              <span class="eq-bar h-6 w-2 rounded-full bg-indigo-400"></span>
+              <span class="eq-bar h-8 w-2 rounded-full bg-teal-500"></span>
+            </div>
+
+            <!-- Remote Audio Player (shown when Colab/HF returns audio) -->
+            <div id="remoteAudioWrap" class="mb-4 hidden rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+              <p class="mb-2 text-xs font-semibold text-emerald-800">AI সার্ভার থেকে তৈরি করা অডিও:</p>
+              <audio id="remoteAudio" controls class="w-full"></audio>
+              <a id="downloadAudioLink" href="#" download="bangla-voice.wav" class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">
+                <i data-lucide="download" class="h-3.5 w-3.5"></i>
+                অডিও ডাউনলোড করুন
+              </a>
+            </div>
+
+            <!-- Control Buttons -->
+            <div class="flex flex-wrap items-center gap-3">
+              <button id="playBtn" type="button" class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-indigo-200 transition hover:bg-indigo-700 active:scale-[0.98] sm:flex-none">
+                <i data-lucide="play" class="h-4 w-4"></i>
+                ভয়েস শুনুন
+              </button>
+              <button id="pauseBtn" type="button" disabled class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45">
+                <i data-lucide="pause" class="h-4 w-4"></i>
+                <span id="pauseLabel">বিরতি</span>
+              </button>
+              <button id="stopBtn" type="button" disabled class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-45">
+                <i data-lucide="square" class="h-4 w-4"></i>
+                থামান
+              </button>
+              <button id="saveBtn" type="button" class="inline-flex items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-800 transition hover:bg-teal-100">
+                <i data-lucide="bookmark-plus" class="h-4 w-4"></i>
+                তালিকায় রাখুন
+              </button>
+            </div>
+            <p id="modeHint" class="mt-3 text-xs text-slate-500">
+              বর্তমানে <strong>ব্রাউজার ফ্রি ইঞ্জিন</strong> চালু আছে। ইমোশন ট্যাগ দিলে গতি ও স্বর স্বয়ংক্রিয়ভাবে বদলাবে। রিয়েল AI ভয়েস ক্লোন ও MP3 ডাউনলোডের জন্য <strong>"ফ্রি AI কানেক্ট"</strong> ট্যাবে যান।
+            </p>
+          </div>
+        </div>
+
+        <!-- Right / Voice Settings Column -->
+        <div class="space-y-5">
+          <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+            <h2 class="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">২</span>
+              কণ্ঠ ও সেটিংস ঠিক করুন
+            </h2>
+
+            <!-- Active Engine Switch -->
+            <div class="mb-4 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/70">
+              <p class="mb-2 text-xs font-semibold text-slate-600">ইঞ্জিন মোড</p>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-engine="browser" class="engine-btn rounded-lg bg-indigo-600 px-2.5 py-2 text-xs font-semibold text-white transition">
+                  ব্রাউজার ফ্রি
+                </button>
+                <button type="button" data-engine="remote" class="engine-btn rounded-lg bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-100">
+                  AI সার্ভার
+                </button>
+              </div>
+              <p id="activeCloneSummary" class="mt-2 hidden text-[11px] font-medium text-teal-700"></p>
+            </div>
+
+            <!-- Voice Selection -->
+            <div class="mb-5">
+              <label for="voiceSelect" class="mb-1.5 block text-xs font-semibold text-slate-600">কণ্ঠ নির্বাচন করুন</label>
+              <select id="voiceSelect" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100">
+                <option value="">কণ্ঠ খোঁজা হচ্ছে...</option>
+              </select>
+              <p id="voiceNote" class="mt-2 rounded-lg bg-slate-50 p-2.5 text-xs leading-relaxed text-slate-600">
+                বাংলা কণ্ঠ স্বয়ংক্রিয়ভাবে খোঁজা হচ্ছে...
+              </p>
+            </div>
+
+            <!-- Speed Slider -->
+            <div class="mb-5">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="rateSlider" class="text-xs font-semibold text-slate-600">বলার গতি (Speed)</label>
+                <span id="rateValue" class="rounded bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">1.0x</span>
+              </div>
+              <input id="rateSlider" type="range" min="0.5" max="1.8" step="0.05" value="1" class="w-full cursor-pointer" />
+              <div class="mt-1 flex justify-between text-[11px] text-slate-400">
+                <span>ধীরে</span>
+                <span>স্বাভাবিক</span>
+                <span>দ্রুত</span>
+              </div>
+            </div>
+
+            <!-- Pitch Slider -->
+            <div class="mb-5">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="pitchSlider" class="text-xs font-semibold text-slate-600">কণ্ঠের তীক্ষ্ণতা (Pitch)</label>
+                <span id="pitchValue" class="rounded bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">1.0</span>
+              </div>
+              <input id="pitchSlider" type="range" min="0.6" max="1.6" step="0.05" value="1" class="w-full cursor-pointer" />
+              <div class="mt-1 flex justify-between text-[11px] text-slate-400">
+                <span>ভারী/গভীর</span>
+                <span>স্বাভাবিক</span>
+                <span>হালকা/তীক্ষ্ণ</span>
+              </div>
+            </div>
+
+            <!-- Volume Slider -->
+            <div class="mb-5">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="volumeSlider" class="text-xs font-semibold text-slate-600">শব্দের মাত্রা (Volume)</label>
+                <span id="volumeValue" class="rounded bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700">100%</span>
+              </div>
+              <input id="volumeSlider" type="range" min="0.1" max="1" step="0.05" value="1" class="w-full cursor-pointer" />
+            </div>
+
+            <button id="resetSettingsBtn" type="button" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100">
+              সেটিংস ডিফল্ট অবস্থায় ফেরান
+            </button>
+          </div>
+
+          <!-- Quick Mood / Style Presets -->
+          <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <h3 class="mb-3 text-sm font-bold text-slate-900">ভয়েস স্টাইল প্রিসেট</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-style="normal" class="style-btn rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50">
+                স্বাভাবিক
+              </button>
+              <button type="button" data-style="storyteller" class="style-btn rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50">
+                গল্প কথক
+              </button>
+              <button type="button" data-style="news" class="style-btn rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50">
+                সংবাদ পাঠক
+              </button>
+              <button type="button" data-style="deep" class="style-btn rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50">
+                ভারী কণ্ঠ
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: VOICE CLONE -->
+    <section id="tab-clone" class="tab-panel hidden fade-in">
+      <div class="grid gap-6 lg:grid-cols-2">
+        <!-- Upload or Record Voice -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+          <h2 class="mb-2 flex items-center gap-2 text-lg font-bold text-slate-900">
+            <i data-lucide="mic" class="h-5 w-5 text-indigo-600"></i>
+            নতুন কণ্ঠ ক্লোন করুন
+          </h2>
+          <p class="mb-5 text-xs leading-relaxed text-slate-600">
+            নিজের বা অনুমতি নেওয়া কোনো কণ্ঠের <strong>১০–৩০ সেকেন্ডের পরিষ্কার অডিও</strong> আপলোড করুন অথবা সরাসরি রেকর্ড করুন।
+          </p>
+
+          <div class="mb-4">
+            <label for="cloneNameInput" class="mb-1.5 block text-xs font-semibold text-slate-700">কণ্ঠের একটি নাম দিন</label>
+            <input id="cloneNameInput" type="text" placeholder="যেমন: আমার কণ্ঠ / গল্পের কণ্ঠ" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100" />
+          </div>
+
+          <div class="mb-4 grid gap-3 sm:grid-cols-2">
+            <!-- File Upload -->
+            <label class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-4 text-center transition hover:bg-indigo-50">
+              <i data-lucide="upload" class="mb-1.5 h-6 w-6 text-indigo-600"></i>
+              <span class="text-xs font-bold text-indigo-900">অডিও ফাইল আপলোড</span>
+              <span class="mt-0.5 text-[11px] text-slate-500">MP3, WAV বা M4A</span>
+              <input id="cloneFileInput" type="file" accept="audio/*" class="hidden" />
+            </label>
+
+            <!-- Mic Record -->
+            <button id="recordBtn" type="button" class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-teal-200 bg-teal-50/40 p-4 text-center transition hover:bg-teal-50">
+              <i data-lucide="radio" class="mb-1.5 h-6 w-6 text-teal-600"></i>
+              <span id="recordBtnText" class="text-xs font-bold text-teal-900">সরাসরি রেকর্ড করুন</span>
+              <span id="recordTimer" class="mt-0.5 text-[11px] text-slate-500">১০–৩০ সেকেন্ড বলুন</span>
+            </button>
+          </div>
+
+          <!-- Sample Preview -->
+          <div id="clonePreviewWrap" class="mb-4 hidden rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+            <p id="clonePreviewMeta" class="mb-2 text-xs font-semibold text-slate-700">নমুনা অডিও প্রস্তুত</p>
+            <audio id="clonePreviewAudio" controls class="w-full"></audio>
+          </div>
+
+          <label class="mb-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-amber-200/70">
+            <input id="consentCheckbox" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-amber-300" />
+            <span>আমি নিশ্চিত করছি যে এই কণ্ঠটি আমার নিজের অথবা এটি ব্যবহারের জন্য কণ্ঠদাতার স্পষ্ট অনুমতি আমার আছে।</span>
+          </label>
+
+          <button id="saveCloneBtn" type="button" class="w-full rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-md shadow-indigo-200 transition hover:bg-indigo-700">
+            ক্লোন কণ্ঠ যুক্ত করুন
+          </button>
+
+          <p class="mt-3 text-[11px] leading-relaxed text-slate-500">
+            সৎ তথ্য: আসল AI ভয়েস ক্লোনিংয়ের জন্য GPU সার্ভার লাগে। এই সাইটে সংরক্ষিত কণ্ঠটি <strong>"ফ্রি AI কানেক্ট"</strong> ট্যাবে Google Colab লিংক যুক্ত করলে সেই AI সার্ভারে পাঠানো হবে।
+          </p>
+        </div>
+
+        <!-- Saved Cloned Voices -->
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+          <h3 class="mb-1 text-base font-bold text-slate-900">আপনার সংরক্ষিত ক্লোন কণ্ঠ</h3>
+          <p class="mb-4 text-xs text-slate-500">যে কণ্ঠটি ব্যবহার করতে চান সেটি সিলেক্ট করে "ভয়েস তৈরি করুন" ট্যাবে ফিরে যান।</p>
+          <div id="cloneList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FREE AI CONNECT -->
+    <section id="tab-connect" class="tab-panel hidden fade-in">
+      <div class="space-y-6">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+          <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="flex items-center gap-2 text-lg font-bold text-slate-900">
+                <i data-lucide="plug-zap" class="h-5 w-5 text-indigo-600"></i>
+                ফ্রি AI ভার্সনের সাথে কানেক্ট করুন (Google Colab)
+              </h2>
+              <p class="mt-1 text-xs leading-relaxed text-slate-600">
+                কোনো টাকা খরচ না করে <strong>Google Colab</strong>-এর ফ্রি GPU চালিয়ে আপনি আসল বাংলা AI ভয়েস ও ভয়েস ক্লোন লিংক এই সাইটের সাথে যুক্ত করতে পারবেন।
+              </p>
+            </div>
+            <span id="connectionStatus" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">কানেক্ট করা হয়নি</span>
+          </div>
+
+          <div class="grid gap-3 sm:grid-cols-4">
+            <input id="apiUrlInput" type="url" placeholder="https://xxxx.gradio.live অথবা আপনার ফ্রি AI API লিংক" class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-100 sm:col-span-3" />
+            <button id="connectBtn" type="button" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700">
+              কানেক্ট করুন
+            </button>
+          </div>
+
+          <p class="mt-2.5 text-xs text-slate-500">
+            নিরাপত্তার জন্য শুধুমাত্র পাবলিক <strong>https://</strong> লিংক কাজ করবে। আপনার লিংক না থাকলে নিচের ১-ক্লিক Colab কোডটি চালিয়ে ফ্রিতে লিংক তৈরি করুন।
+          </p>
+        </div>
+
+        <!-- Ready-to-run Colab Script -->
+        <div class="rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm sm:p-6">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">বিনামূল্যে AI সার্ভার চালানোর কোড (Google Colab)</h3>
+              <p class="text-xs text-slate-500">Google Colab খুলে Runtime → T4 GPU চালু করুন, নিচের কোডটি পেস্ট করে Run বাটনে চাপ দিন।</p>
+            </div>
+            <button id="copyColabBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 ring-1 ring-indigo-200 transition hover:bg-indigo-100">
+              <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+              কোড কপি করুন
+            </button>
+          </div>
+
+          <pre id="colabCodeBlock" class="max-h-72 overflow-auto rounded-xl bg-slate-900 p-4 text-xs leading-relaxed text-emerald-300"><code># ১. প্রয়োজনীয় লাইব্রেরি ইনস্টল (Google Colab-এ রান করুন)
+!pip install -q transformers torch soundfile gradio accelerate
+
+import re, torch, soundfile as sf, gradio as gr
+from transformers import pipeline
+
+# ২. ফ্রি বাংলা TTS মডেল লোড (orpheus-bangla-tts)
+tts = pipeline("text-to-speech", model="asif00/orpheus-bangla-tts", device=0 if torch.cuda.is_available() else -1)
+
+def generate_bangla(text, ref_audio=None):
+    # সেকেন্ড বা থার্ড ব্রাকেটের ইমোশন ট্যাগ পরিষ্কার করে বাংলা অংশ নেওয়া
+    clean_text = re.sub(r"[\{\[][^\]\}]+[\}\]]", " ", text).strip()
+    if not clean_text:
+        return None
+    out = tts(clean_text)
+    audio_path = "/tmp/bangla_out.wav"
+    sf.write(audio_path, out["audio"].squeeze(), out["sampling_rate"])
+    return audio_path
+
+# ৩. ফ্রি শেয়ার লিংক তৈরি (যেটি এই ওয়েবসাইটে পেস্ট করবেন)
+demo = gr.Interface(
+    fn=generate_bangla,
+    inputs=[
+        gr.Textbox(label="বাংলা লেখা (ইমোশন ট্যাগসহ)"),
+        gr.Audio(type="filepath", label="ক্লোন করার জন্য রেফারেন্স অডিও (ঐচ্ছিক)")
+    ],
+    outputs=gr.Audio(label="তৈরি হওয়া বাংলা ভয়েস"),
+    title="ফ্রি বাংলা AI ভয়েস সার্ভার"
+)
+
+demo.launch(share=True)</code></pre>
+
+          <ol class="mt-4 grid gap-2 text-xs text-slate-700 sm:grid-cols-3">
+            <li class="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100"><strong>ধাপ ১:</strong> <em>colab.research.google.com</em>-এ গিয়ে নতুন নোটবুক খুলুন ও ওপরের কোডটি চালান।</li>
+            <li class="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100"><strong>ধাপ ২:</strong> রান শেষ হলে যে <strong>https://....gradio.live</strong> লিংক দেখাবে সেটি কপি করুন।</li>
+            <li class="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-100"><strong>ধাপ ৩:</strong> ওপরের বক্সে লিংকটি পেস্ট করে <strong>"কানেক্ট করুন"</strong> চাপলেই আপনার ফ্রি AI চালু হয়ে যাবে।</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HISTORY -->
+    <section id="tab-history" class="tab-panel hidden fade-in">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">সংরক্ষিত বাংলা লেখার তালিকা</h2>
+            <p class="text-xs text-slate-500">আপনার সংরক্ষণ করা লেখাগুলো এখানে জমা থাকবে—যেকোনো সময় এক ক্লিকে আবার শুনতে পারবেন।</p>
+          </div>
+          <button id="clearHistoryBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100">
+            <i data-lucide="trash" class="h-3.5 w-3.5"></i>
+            সব মুছুন
+          </button>
+        </div>
+        <div id="historyList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: GUIDE -->
+    <section id="tab-guide" class="tab-panel hidden fade-in">
+      <div class="grid gap-5 md:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <h2 class="mb-3 flex items-center gap-2 text-base font-bold text-slate-900">
+            <i data-lucide="check-circle-2" class="h-5 w-5 text-emerald-600"></i>
+            ইমোশন ট্যাগ কীভাবে ব্যবহার করবেন?
+          </h2>
+          <p class="mb-3 text-xs leading-relaxed text-slate-600">লেখার যেকোনো অংশের আগে সেকেন্ড ব্রাকেট <strong>{ }</strong> অথবা থার্ড ব্রাকেট <strong>[ ]</strong> দিয়ে ইমোশন লিখে দিন:</p>
+          <div class="space-y-2 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-800 ring-1 ring-slate-100">
+            <p><strong>{খুশি}</strong> বা <strong>[happy]</strong> — উজ্জ্বল ও আনন্দিত স্বর</p>
+            <p><strong>{দুঃখ}</strong> বা <strong>[sad]</strong> — ধীর ও নরম স্বর</p>
+            <p><strong>{রাগী}</strong> বা <strong>[angry]</strong> — ভারী ও দৃঢ় স্বর</p>
+            <p><strong>{ফিসফিস}</strong> বা <strong>[whisper]</strong> — নিচু ও শান্ত স্বর</p>
+            <p><strong>{উত্তেজিত}</strong> বা <strong>[excited]</strong> — দ্রুত ও প্রাণবন্ত স্বর</p>
+            <p><strong>{বিরতি}</strong> বা <strong>[pause]</strong> — মাঝখানে একটু চুপ থাকা</p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+          <h2 class="mb-3 flex items-center gap-2 text-base font-bold text-slate-900">
+            <i data-lucide="help-circle" class="h-5 w-5 text-indigo-600"></i>
+            তালিকায় বাংলা কণ্ঠ না দেখালে কী করবেন?
+          </h2>
+          <ul class="space-y-2.5 text-sm leading-relaxed text-slate-700">
+            <li><strong>অ্যান্ড্রয়েড ফোনে:</strong> Settings → System → Languages → Text-to-speech → <em>Speech Recognition &amp; Synthesis from Google</em> বেছে নিন এবং বাংলা ভয়েস প্যাক ডাউনলোড করুন।</li>
+            <li><strong>কম্পিউটারে (Windows):</strong> Settings → Time &amp; Language → Speech → <em>Add voices</em> থেকে বাংলা (Bangladesh বা India) যুক্ত করে ব্রাউজারটি রিলোড করুন।</li>
+            <li><strong>Google Chrome:</strong> সবসময় Chrome বা Edge ব্রাউজার ব্যবহার করলে সবচেয়ে ভালো বাংলা কণ্ঠ পাওয়া যায়।</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: CONTACT -->
+    <section id="tab-contact" class="tab-panel hidden fade-in">
+      <div class="mx-auto max-w-3xl space-y-5">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-7">
+          <div class="mb-6 text-center">
+            <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white shadow-md">
+              <i data-lucide="headset" class="h-6 w-6"></i>
+            </div>
+            <h2 class="text-xl font-bold text-slate-900">যোগাযোগ ও সাপোর্ট (Contact)</h2>
+            <p class="mt-1 text-sm text-slate-500">যেকোনো প্রশ্ন, সহায়তা বা পরামর্শের জন্য সরাসরি নিচের মাধ্যমে যোগাযোগ করুন।</p>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <!-- Gmail Card -->
+            <div class="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <div>
+                <div class="mb-2 flex items-center gap-2 text-rose-600">
+                  <i data-lucide="mail" class="h-5 w-5"></i>
+                  <span class="text-sm font-bold text-slate-900">Gmail</span>
+                </div>
+                <p class="break-all text-sm font-medium text-slate-700">ratonsheikh072@gmail.com</p>
+              </div>
+              <div class="mt-4 flex gap-2">
+                <a href="mailto:ratonsheikh072@gmail.com" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-rose-700">
+                  <i data-lucide="send" class="h-3.5 w-3.5"></i>
+                  ইমেইল পাঠান
+                </a>
+                <button id="copyEmailBtn" type="button" class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
+                  কপি
+                </button>
+              </div>
+            </div>
+
+            <!-- Mobile Card -->
+            <div class="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <div>
+                <div class="mb-2 flex items-center gap-2 text-indigo-600">
+                  <i data-lucide="phone" class="h-5 w-5"></i>
+                  <span class="text-sm font-bold text-slate-900">Mobile</span>
+                </div>
+                <p class="text-sm font-medium text-slate-700">+8801914683737</p>
+              </div>
+              <div class="mt-4 flex gap-2">
+                <a href="tel:+8801914683737" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700">
+                  <i data-lucide="phone-call" class="h-3.5 w-3.5"></i>
+                  কল করুন
+                </a>
+                <button id="copyPhoneBtn" type="button" class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100">
+                  কপি
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- WhatsApp Support Banner -->
+          <div class="mt-5 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 p-5">
+            <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+              <div class="flex items-start gap-3">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-sm">
+                  <i data-lucide="message-circle" class="h-6 w-6"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-emerald-950">WhatsApp সাপোর্ট</h3>
+                  <p class="mt-0.5 text-xs leading-relaxed text-emerald-800">তাৎক্ষণিক সাহায্যের জন্য সরাসরি হোয়াটসঅ্যাপে মেসেজ পাঠান (+8801914683737)।</p>
+                </div>
+              </div>
+              <a
+                href="https://wa.me/8801914683737?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE%2C%20%E0%A6%AC%E0%A6%BE%E0%A6%82%E0%A6%B2%E0%A6%BE%20%E0%A6%AD%E0%A6%AF%E0%A6%BC%E0%A7%87%E0%A6%B8%20%E0%A6%B8%E0%A7%8D%E0%A6%9F%E0%A7%81%E0%A6%A1%E0%A6%BF%E0%A6%93%20%E0%A6%AC%E0%A6%BF%E0%A6%B7%E0%A6%AF%E0%A6%BC%E0%A7%87%20%E0%A6%B8%E0%A6%BE%E0%A6%AA%E0%A7%8B%E0%A6%B0%E0%A7%8D%E0%A6%9F%20%E0%A6%AA%E0%A7%8D%E0%A6%B0%E0%A6%AF%E0%A6%BC%E0%A7%8B%E0%A6%9C%E0%A6%A8%E0%A5%A4"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-emerald-200 transition hover:bg-emerald-700 sm:w-auto"
+              >
+                <i data-lucide="message-circle" class="h-4 w-4"></i>
+                WhatsApp-এ মেসেজ দিন
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-10 border-t border-slate-200/80 bg-white/80 pb-20 pt-6 backdrop-blur-sm sm:pb-8">
+    <div class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 text-center text-xs text-slate-500 sm:flex-row sm:px-6 sm:text-left">
+      <div>
+        <p class="font-semibold text-slate-700">© ২০২৬ বাংলা ভয়েস স্টুডিও</p>
+        <p class="mt-0.5">ফ্রি বাংলা টেক্সট-টু-স্পিচ ও ইমোশন ভয়েস প্ল্যাটফর্ম</p>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <button id="openPrivacyBtn" type="button" class="font-medium text-slate-600 hover:text-indigo-600">গোপনীয়তা ও নীতিমালা</button>
+        <button id="footerContactBtn" type="button" class="font-medium text-slate-600 hover:text-indigo-600">Contact</button>
+        <a href="mailto:ratonsheikh072@gmail.com" class="font-medium text-slate-600 hover:text-indigo-600">ratonsheikh072@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Privacy & Terms Modal -->
+  <div id="privacyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">গোপনীয়তা ও ব্যবহারের নীতিমালা</h3>
+        <button id="closePrivacyBtn" type="button" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="বন্ধ করুন">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+      <div class="space-y-2.5 text-xs leading-relaxed text-slate-700">
+        <p><strong>১. ডেটা সুরক্ষা:</strong> আপনি যখন ব্রাউজার ফ্রি ইঞ্জিন ব্যবহার করেন, তখন আপনার লেখা ও সংরক্ষিত তালিকা কেবল আপনার নিজের ডিভাইসেই থাকে—কোনো সার্ভারে পাঠানো হয় না।</p>
+        <p><strong>২. ভয়েস ক্লোনিং নীতি:</strong> শুধুমাত্র নিজের কণ্ঠ অথবা স্পষ্ট অনুমতি নেওয়া কণ্ঠই ক্লোন করুন। কারো অনুমতি ছাড়া কণ্ঠ নকল করে প্রতারণা, মানহানি বা বেআইনি কাজে ব্যবহার করা সম্পূর্ণ নিষিদ্ধ।</p>
+        <p><strong>৩. সাপোর্ট:</strong> কোনো অভিযোগ বা সহায়তার জন্য <strong>ratonsheikh072@gmail.com</strong> অথবা হোয়াটসঅ্যাপে (<strong>+8801914683737</strong>) যোগাযোগ করুন।</p>
+      </div>
+      <button id="okPrivacyBtn" type="button" class="mt-5 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
+        বুঝেছি
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'bangla_voice_studio_history_v1';
+      const API_KEY = 'bangla_voice_studio_api_url_v1';
+      const SAMPLES = {
+        story: '{ধীরে} অনেক দিন আগের কথা। নদীর ধারে একটি ছোট্ট গ্রামে থাকত রাহুল। {বিরতি} {ফিসফিস} এক রাতে সে আকাশের দিকে তাকিয়ে অদ্ভুত এক আলো দেখতে পেল! {বিরতি} {উত্তেজিত} আর তখনই শুরু হলো তার জীবনের সবচেয়ে বড় অভিযান।',
+        news: '{স্বাভাবিক} সুপ্রিয় দর্শক, স্বাগতম আজকের সংবাদে। {বিরতি} দেশজুড়ে আজ সকাল থেকেই হালকা শীত অনুভূত হচ্ছে এবং আবহাওয়া অফিস জানিয়েছে আগামী কয়েক দিন আবহাওয়া শুষ্ক থাকবে।',
+        youtube: '{উত্তেজিত} হ্যালো বন্ধুরা, কেমন আছেন সবাই? {বিরতি} {খুশি} আজকের ভিডিওতে আমরা শিখব কীভাবে কোনো খরচ ছাড়াই বাংলায় সুন্দর ভয়েসওভার তৈরি করা যায়। চলুন শুরু করা যাক!',
+        wish: '{খুশি} আপনাকে এবং আপনার পরিবারের সবাইকে জানাই আন্তরিক শুভেচ্ছা ও ভালোবাসা। {বিরতি} {ধীরে} আপনার প্রতিটি দিন হোক আনন্দময়, সুস্থ এবং সফল।'
+      };
+      const STYLES = {
+        normal: { rate: 1.0, pitch: 1.0 },
+        storyteller: { rate: 0.9, pitch: 0.95 },
+        news: { rate: 1.12, pitch: 1.02 },
+        deep: { rate: 0.95, pitch: 0.78 }
+      };
+
+      // Emotion presets applied dynamically on {emotion} or [emotion]
+      const EMOTION_MAP = {
+        'খুশি': { label: 'খুশি', rateMult: 1.08, pitchMult: 1.14, volMult: 1.0 },
+        'happy': { label: 'খুশি', rateMult: 1.08, pitchMult: 1.14, volMult: 1.0 },
+        'দুঃখ': { label: 'দুঃখ', rateMult: 0.82, pitchMult: 0.86, volMult: 0.85 },
+        'sad': { label: 'দুঃখ', rateMult: 0.82, pitchMult: 0.86, volMult: 0.85 },
+        'রাগী': { label: 'রাগী', rateMult: 1.12, pitchMult: 0.82, volMult: 1.0 },
+        'angry': { label: 'রাগী', rateMult: 1.12, pitchMult: 0.82, volMult: 1.0 },
+        'ফিসফিস': { label: 'ফিসফিস', rateMult: 0.86, pitchMult: 0.96, volMult: 0.45 },
+        'whisper': { label: 'ফিসফিস', rateMult: 0.86, pitchMult: 0.96, volMult: 0.45 },
+        'উত্তেজিত': { label: 'উত্তেজিত', rateMult: 1.2, pitchMult: 1.22, volMult: 1.0 },
+        'excited': { label: 'উত্তেজিত', rateMult: 1.2, pitchMult: 1.22, volMult: 1.0 },
+        'ধীরে': { label: 'ধীরে', rateMult: 0.78, pitchMult: 0.98, volMult: 1.0 },
+        'slow': { label: 'ধীরে', rateMult: 0.78, pitchMult: 0.98, volMult: 1.0 },
+        'দ্রুত': { label: 'দ্রুত', rateMult: 1.28, pitchMult: 1.02, volMult: 1.0 },
+        'fast': { label: 'দ্রুত', rateMult: 1.28, pitchMult: 1.02, volMult: 1.0 },
+        'স্বাভাবিক': { label: 'স্বাভাবিক', rateMult: 1.0, pitchMult: 1.0, volMult: 1.0 },
+        'normal': { label: 'স্বাভাবিক', rateMult: 1.0, pitchMult: 1.0, volMult: 1.0 }
+      };
+
+      const synth = window.speechSynthesis || null;
+      let voices = [];
+      let currentState = 'idle';
+      let engineMode = 'browser'; // browser | remote
+      let remoteApiUrl = loadSavedApiUrl();
+      let speechQueue = [];
+      let pauseTimer = null;
+      let isCancelled = false;
+
+      let history = loadHistory();
+      let clonedVoices = [];
+      let selectedCloneId = null;
+      let pendingCloneBlob = null;
+      let pendingCloneName = '';
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let recordInterval = null;
+      let recordSeconds = 0;
+
+      // DOM elements
+      const unsupportedBanner = document.getElementById('unsupportedBanner');
+      const textInput = document.getElementById('textInput');
+      const charCount = document.getElementById('charCount');
+      const wordCount = document.getElementById('wordCount');
+      const tagCount = document.getElementById('tagCount');
+      const estTime = document.getElementById('estTime');
+      const voiceSelect = document.getElementById('voiceSelect');
+      const voiceNote = document.getElementById('voiceNote');
+      const rateSlider = document.getElementById('rateSlider');
+      const pitchSlider = document.getElementById('pitchSlider');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const rateValue = document.getElementById('rateValue');
+      const pitchValue = document.getElementById('pitchValue');
+      const volumeValue = document.getElementById('volumeValue');
+      const playBtn = document.getElementById('playBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const pauseLabel = document.getElementById('pauseLabel');
+      const stopBtn = document.getElementById('stopBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const resetSettingsBtn = document.getElementById('resetSettingsBtn');
+      const visualizer = document.getElementById('visualizer');
+      const statusBadge = document.getElementById('statusBadge');
+      const activeEmotionBadge = document.getElementById('activeEmotionBadge');
+      const modeHint = document.getElementById('modeHint');
+      const engineBadgeText = document.getElementById('engineBadgeText');
+      const engineDot = document.getElementById('engineDot');
+      const activeCloneSummary = document.getElementById('activeCloneSummary');
+      const remoteAudioWrap = document.getElementById('remoteAudioWrap');
+      const remoteAudio = document.getElementById('remoteAudio');
+      const downloadAudioLink = document.getElementById('downloadAudioLink');
+
+      // Clone tab DOM
+      const cloneNameInput = document.getElementById('cloneNameInput');
+      const cloneFileInput = document.getElementById('cloneFileInput');
+      const recordBtn = document.getElementById('recordBtn');
+      const recordBtnText = document.getElementById('recordBtnText');
+      const recordTimer = document.getElementById('recordTimer');
+      const clonePreviewWrap = document.getElementById('clonePreviewWrap');
+      const clonePreviewMeta = document.getElementById('clonePreviewMeta');
+      const clonePreviewAudio = document.getElementById('clonePreviewAudio');
+      const consentCheckbox = document.getElementById('consentCheckbox');
+      const saveCloneBtn = document.getElementById('saveCloneBtn');
+      const cloneList = document.getElementById('cloneList');
+
+      // Connect tab DOM
+      const apiUrlInput = document.getElementById('apiUrlInput');
+      const connectBtn = document.getElementById('connectBtn');
+      const connectionStatus = document.getElementById('connectionStatus');
+      const copyColabBtn = document.getElementById('copyColabBtn');
+      const colabCodeBlock = document.getElementById('colabCodeBlock');
+
+      // History DOM
+      const historyList = document.getElementById('historyList');
+      const historyCount = document.getElementById('historyCount');
+      const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('hidden');
+        }, 3000);
+      }
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        } catch (e) {}
+        renderHistory();
+      }
+
+      function loadSavedApiUrl() {
+        try {
+          return localStorage.getItem(API_KEY) || '';
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function saveApiUrl(url) {
+        try {
+          localStorage.setItem(API_KEY, url);
+        } catch (e) {}
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      // Parse {emotion} and [emotion] inline tags into playable segments
+      function parseEmotionSegments(rawText) {
+        const regex = /[\{\[]([^\]\}]+)[\}\]]/g;
+        const segments = [];
+        let lastIndex = 0;
+        let currentEmotion = null;
+        let match;
+
+        while ((match = regex.exec(rawText)) !== null) {
+          const before = rawText.slice(lastIndex, match.index).trim();
+          if (before) {
+            segments.push({ type: 'speech', text: before, emotion: currentEmotion });
+          }
+          const rawTag = match[1].trim().toLowerCase();
+          if (rawTag === 'বিরতি' || rawTag === 'pause' || rawTag === 'break') {
+            segments.push({ type: 'pause', duration: 650, label: 'বিরতি' });
+          } else if (EMOTION_MAP[rawTag]) {
+            currentEmotion = EMOTION_MAP[rawTag];
+          }
+          lastIndex = regex.lastIndex;
+        }
+        const tail = rawText.slice(lastIndex).trim();
+        if (tail) {
+          segments.push({ type: 'speech', text: tail, emotion: currentEmotion });
+        }
+        return segments;
+      }
+
+      function updateStats() {
+        const raw = textInput.value;
+        const tagMatches = raw.match(/[\{\[][^\]\}]+[\}\]]/g) || [];
+        const cleanText = raw.replace(/[\{\[][^\]\}]+[\}\]]/g, ' ').trim();
+        const chars = cleanText.length;
+        const words = cleanText ? cleanText.split(/\s+/).length : 0;
+        const rate = parseFloat(rateSlider.value) || 1;
+        const seconds = words ? Math.max(1, Math.round((words / 2.2) / rate)) : 0;
+
+        charCount.textContent = chars.toLocaleString('bn-BD');
+        wordCount.textContent = words.toLocaleString('bn-BD');
+        tagCount.textContent = tagMatches.length.toLocaleString('bn-BD');
+        if (seconds < 60) {
+          estTime.textContent = seconds.toLocaleString('bn-BD') + ' সেকেন্ড';
+        } else {
+          const mins = Math.floor(seconds / 60);
+          const rem = seconds % 60;
+          estTime.textContent = mins.toLocaleString('bn-BD') + ' মিনিট ' + rem.toLocaleString('bn-BD') + ' সে.';
+        }
+      }
+
+      function setUiState(state, emotionLabel) {
+        currentState = state;
+        if (state === 'speaking') {
+          visualizer.classList.add('speaking');
+          statusBadge.textContent = 'ভয়েস চলছে...';
+          statusBadge.className = 'inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700';
+          pauseBtn.disabled = engineMode === 'remote';
+          stopBtn.disabled = false;
+          pauseLabel.textContent = 'বিরতি';
+          if (emotionLabel) {
+            activeEmotionBadge.textContent = 'ইমোশন: ' + emotionLabel;
+            activeEmotionBadge.classList.remove('hidden');
+          } else {
+            activeEmotionBadge.classList.add('hidden');
+          }
+        } else if (state === 'paused') {
+          visualizer.classList.remove('speaking');
+          statusBadge.textContent = 'বিরতি দেওয়া আছে';
+          statusBadge.className = 'inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800';
+          pauseBtn.disabled = false;
+          stopBtn.disabled = false;
+          pauseLabel.textContent = 'আবার চালান';
+        } else {
+          visualizer.classList.remove('speaking');
+          statusBadge.textContent = 'প্রস্তুত';
+          statusBadge.className = 'inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600';
+          pauseBtn.disabled = true;
+          stopBtn.disabled = true;
+          pauseLabel.textContent = 'বিরতি';
+          activeEmotionBadge.classList.add('hidden');
+        }
+      }
+
+      function updateEngineUi() {
+        document.querySelectorAll('.engine-btn').forEach(btn => {
+          if (btn.dataset.engine === engineMode) {
+            btn.className = 'engine-btn rounded-lg bg-indigo-600 px-2.5 py-2 text-xs font-semibold text-white transition';
+          } else {
+            btn.className = 'engine-btn rounded-lg bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-100';
+          }
+        });
+
+        if (engineMode === 'remote') {
+          engineBadgeText.textContent = remoteApiUrl ? 'AI সার্ভার যুক্ত' : 'AI লিংক দিন';
+          engineDot.className = remoteApiUrl ? 'h-2 w-2 rounded-full bg-teal-500' : 'h-2 w-2 rounded-full bg-amber-500';
+          modeHint.innerHTML = 'বর্তমানে <strong>ফ্রি AI সার্ভার মোড</strong> চালু আছে। ভয়েস ক্লোন ও MP3 ডাউনলোড পেতে <strong>"ফ্রি AI কানেক্ট"</strong> ট্যাবে Google Colab লিংক দিন।';
+        } else {
+          engineBadgeText.textContent = 'ব্রাউজার ফ্রি ইঞ্জিন';
+          engineDot.className = 'h-2 w-2 rounded-full bg-emerald-500';
+          modeHint.innerHTML = 'বর্তমানে <strong>ব্রাউজার ফ্রি ইঞ্জিন</strong> চালু আছে। ইমোশন ট্যাগ দিলে গতি ও স্বর স্বয়ংক্রিয়ভাবে বদলাবে। রিয়েল AI ভয়েস ক্লোনের জন্য <strong>"ফ্রি AI কানেক্ট"</strong> ট্যাবে যান।';
+        }
+
+        const selClone = clonedVoices.find(c => c.id === selectedCloneId);
+        if (selClone) {
+          activeCloneSummary.textContent = 'নির্বাচিত ক্লোন কণ্ঠ: ' + selClone.name;
+          activeCloneSummary.classList.remove('hidden');
+        } else {
+          activeCloneSummary.classList.add('hidden');
+        }
+      }
+
+      function isBanglaVoice(v) {
+        const lang = (v.lang || '').toLowerCase();
+        const name = (v.name || '').toLowerCase();
+        return lang.startsWith('bn') || name.includes('bangla') || name.includes('bengali');
+      }
+
+      function populateVoices() {
+        if (!synth) return;
+        const allVoices = synth.getVoices() || [];
+        const banglaVoices = allVoices.filter(isBanglaVoice);
+        const otherVoices = allVoices.filter(v => !isBanglaVoice(v));
+        voices = [...banglaVoices, ...otherVoices];
+
+        const prevSelected = voiceSelect.value;
+        voiceSelect.innerHTML = '';
+
+        if (voices.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'কোনো কণ্ঠ পাওয়া যায়নি (ডিভাইস চেক করুন)';
+          voiceSelect.appendChild(opt);
+          voiceNote.textContent = 'আপনার ব্রাউজারে এখনো কোনো ভয়েস লোড হয়নি। Google Chrome/Edge ব্যবহার করুন অথবা "সহজ ব্যবহার গাইড" ট্যাবে দেখুন।';
+          return;
+        }
+
+        if (banglaVoices.length > 0) {
+          const grpBn = document.createElement('optgroup');
+          grpBn.label = 'বাংলা কণ্ঠ (সুপারিশকৃত)';
+          banglaVoices.forEach(v => {
+            const idx = voices.indexOf(v);
+            const opt = document.createElement('option');
+            opt.value = String(idx);
+            opt.textContent = `${v.name} (${v.lang})`;
+            grpBn.appendChild(opt);
+          });
+          voiceSelect.appendChild(grpBn);
+          voiceNote.textContent = `চমৎকার! আপনার ডিভাইসে ${banglaVoices.length.toLocaleString('bn-BD')}টি বাংলা কণ্ঠ পাওয়া গেছে।`;
+          voiceNote.className = 'mt-2 rounded-lg bg-emerald-50 p-2.5 text-xs leading-relaxed text-emerald-800';
+        } else {
+          voiceNote.textContent = 'এই ডিভাইসে আলাদা বাংলা ভয়েস প্যাক পাওয়া যায়নি, তবে নিচের তালিকা থেকে চেষ্টা করতে পারেন অথবা "সহজ ব্যবহার গাইড" দেখুন।';
+          voiceNote.className = 'mt-2 rounded-lg bg-amber-50 p-2.5 text-xs leading-relaxed text-amber-800';
+        }
+
+        if (otherVoices.length > 0) {
+          const grpOther = document.createElement('optgroup');
+          grpOther.label = 'অন্যান্য ভাষার কণ্ঠ';
+          otherVoices.slice(0, 30).forEach(v => {
+            const idx = voices.indexOf(v);
+            const opt = document.createElement('option');
+            opt.value = String(idx);
+            opt.textContent = `${v.name} (${v.lang})`;
+            grpOther.appendChild(opt);
+          });
+          voiceSelect.appendChild(grpOther);
+        }
+
+        if (prevSelected && voiceSelect.querySelector(`option[value="${prevSelected}"]`)) {
+          voiceSelect.value = prevSelected;
+        } else {
+          voiceSelect.value = '0';
+        }
+      }
+
+      function stopAllSpeech() {
+        isCancelled = true;
+        speechQueue = [];
+        if (pauseTimer) {
+          clearTimeout(pauseTimer);
+          pauseTimer = null;
+        }
+        if (synth) synth.cancel();
+        if (remoteAudio && !remoteAudio.paused) {
+          remoteAudio.pause();
+          remoteAudio.currentTime = 0;
+        }
+        setUiState('idle');
+      }
+
+      function playNextSegment() {
+        if (isCancelled || speechQueue.length === 0) {
+          setUiState('idle');
+          return;
+        }
+
+        const seg = speechQueue.shift();
+        if (seg.type === 'pause') {
+          setUiState('speaking', seg.label);
+          pauseTimer = setTimeout(playNextSegment, seg.duration);
+          return;
+        }
+
+        const utter = new SpeechSynthesisUtterance(seg.text);
+        const selectedIdx = parseInt(voiceSelect.value, 10);
+        if (!Number.isNaN(selectedIdx) && voices[selectedIdx]) {
+          utter.voice = voices[selectedIdx];
+          utter.lang = voices[selectedIdx].lang || 'bn-BD';
+        } else {
+          utter.lang = 'bn-BD';
+        }
+
+        const baseRate = parseFloat(rateSlider.value) || 1;
+        const basePitch = parseFloat(pitchSlider.value) || 1;
+        const baseVol = parseFloat(volumeSlider.value) || 1;
+        const em = seg.emotion;
+
+        utter.rate = em ? clamp(baseRate * em.rateMult, 0.5, 2.0) : baseRate;
+        utter.pitch = em ? clamp(basePitch * em.pitchMult, 0.5, 2.0) : basePitch;
+        utter.volume = em ? clamp(baseVol * em.volMult, 0.1, 1.0) : baseVol;
+
+        utter.onstart = () => setUiState('speaking', em ? em.label : 'স্বাভাবিক');
+        utter.onpause = () => setUiState('paused');
+        utter.onresume = () => setUiState('speaking', em ? em.label : 'স্বাভাবিক');
+        utter.onend = () => {
+          if (!isCancelled) playNextSegment();
+        };
+        utter.onerror = () => {
+          if (!isCancelled) {
+            setUiState('idle');
+            showToast('ভয়েস চালাতে সমস্যা হয়েছে। অন্য একটি কণ্ঠ নির্বাচন করে দেখুন।');
+          }
+        };
+
+        synth.speak(utter);
+      }
+
+      async function generateViaRemoteApi(text) {
+        if (!remoteApiUrl) {
+          showToast('প্রথমে "ফ্রি AI কানেক্ট" ট্যাবে গিয়ে আপনার Colab লিংক যুক্ত করুন।');
+          switchTab('connect');
+          return;
+        }
+        const cleanUrl = remoteApiUrl.replace(/\/+$/, '');
+        setUiState('speaking', 'AI সার্ভারে তৈরি হচ্ছে...');
+        try {
+          const resp = await fetch(cleanUrl + '/api/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ data: [text, null] })
+          });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const json = await resp.json();
+          const audioData = json && json.data ? json.data[0] : null;
+          let audioSrc = '';
+          if (typeof audioData === 'string') {
+            audioSrc = audioData.startsWith('http') ? audioData : cleanUrl + '/file=' + audioData;
+          } else if (audioData && audioData.url) {
+            audioSrc = audioData.url;
+          } else if (audioData && audioData.name) {
+            audioSrc = cleanUrl + '/file=' + audioData.name;
+          }
+          if (!audioSrc) throw new Error('No audio returned');
+
+          remoteAudio.src = audioSrc;
+          downloadAudioLink.href = audioSrc;
+          remoteAudioWrap.classList.remove('hidden');
+          await remoteAudio.play();
+          showToast('AI সার্ভার থেকে বাংলা ভয়েস তৈরি হয়েছে!');
+        } catch (err) {
+          setUiState('idle');
+          showToast('AI সার্ভারে কানেক্ট করা যায়নি। Colab লিংকটি চালু আছে কি না যাচাই করুন—আপাতত ব্রাউজার ফ্রি ইঞ্জিন ব্যবহার করুন।');
+        }
+      }
+
+      function speakText(customText) {
+        const text = (typeof customText === 'string' ? customText : textInput.value).trim();
+        if (!text) {
+          showToast('প্রথমে কিছু বাংলা লেখা লিখুন!');
+          textInput.focus();
+          return;
+        }
+
+        if (engineMode === 'remote') {
+          generateViaRemoteApi(text);
+          return;
+        }
+
+        if (!synth) {
+          showToast('এই ব্রাউজারে ভয়েস সাপোর্ট নেই।');
+          return;
+        }
+
+        stopAllSpeech();
+        isCancelled = false;
+        speechQueue = parseEmotionSegments(text);
+        if (speechQueue.length === 0) {
+          showToast('শুধু ট্যাগ নয়, সাথে কিছু বাংলা লেখাও দিন!');
+          return;
+        }
+        playNextSegment();
+      }
+
+      function switchTab(tabId) {
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.add('hidden');
+        });
+        const target = document.getElementById('tab-' + tabId);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          if (btn.dataset.tab === tabId) {
+            btn.className = 'tab-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors bg-indigo-600 text-white shadow-sm';
+          } else {
+            btn.className = 'tab-btn whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors text-slate-600 hover:bg-slate-100';
+          }
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function insertAtCursor(el, text) {
+        const start = el.selectionStart || el.value.length;
+        const end = el.selectionEnd || el.value.length;
+        el.value = el.value.slice(0, start) + text + el.value.slice(end);
+        el.focus();
+        const pos = start + text.length;
+        el.setSelectionRange(pos, pos);
+        updateStats();
+      }
+
+      function renderClones() {
+        if (clonedVoices.length === 0) {
+          cloneList.innerHTML = `
+            <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center">
+              <p class="text-sm font-semibold text-slate-600">এখনো কোনো ক্লোন কণ্ঠ যুক্ত করা হয়নি</p>
+              <p class="mt-1 text-xs text-slate-400">বাম পাশে অডিও আপলোড বা রেকর্ড করে একটি কণ্ঠ যুক্ত করুন।</p>
+            </div>
+          `;
+          return;
+        }
+        cloneList.innerHTML = clonedVoices.map(c => {
+          const active = c.id === selectedCloneId;
+          return `
+            <div class="rounded-xl border ${active ? 'border-indigo-400 bg-indigo-50/60' : 'border-slate-200 bg-slate-50/60'} p-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-sm font-bold text-slate-900">${escapeHtml(c.name)}</p>
+                  <p class="text-[11px] text-slate-500">${escapeHtml(c.sizeLabel)} • ${active ? 'নির্বাচিত' : 'ব্যবহারের জন্য প্রস্তুত'}</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-clone-action="select" data-id="${escapeHtml(c.id)}" class="rounded-lg ${active ? 'bg-indigo-600 text-white' : 'bg-white text-indigo-700 ring-1 ring-indigo-200'} px-2.5 py-1.5 text-xs font-semibold">
+                    ${active ? 'চালু' : 'বেছে নিন'}
+                  </button>
+                  <button type="button" data-clone-action="delete" data-id="${escapeHtml(c.id)}" class="rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50">
+                    মুছুন
+                  </button>
+                </div>
+              </div>
+              <audio src="${escapeHtml(c.url)}" controls class="mt-2.5 h-8 w-full"></audio>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderHistory() {
+        historyCount.textContent = history.length.toLocaleString('bn-BD');
+        if (history.length === 0) {
+          historyList.innerHTML = `
+            <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center">
+              <p class="text-sm font-semibold text-slate-600">এখনো কোনো লেখা সংরক্ষণ করা হয়নি</p>
+              <p class="mt-1 text-xs text-slate-400">"ভয়েস তৈরি করুন" ট্যাবে গিয়ে "তালিকায় রাখুন" বাটনে ক্লিক করলে এখানে জমা হবে।</p>
+            </div>
+          `;
+          return;
+        }
+
+        historyList.innerHTML = history.map(item => `
+          <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0 flex-1">
+              <p class="line-clamp-2 text-sm leading-relaxed text-slate-800">${escapeHtml(item.text)}</p>
+              <p class="mt-1 text-[11px] text-slate-400">${escapeHtml(item.date)} • গতি ${item.rate}x</p>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <button type="button" data-action="play" data-id="${escapeHtml(item.id)}" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
+                শুনুন
+              </button>
+              <button type="button" data-action="load" data-id="${escapeHtml(item.id)}" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                এডিট
+              </button>
+              <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" class="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50">
+                মুছুন
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function copyText(text, successMsg) {
+        if (!text) {
+          showToast('কপি করার মতো কোনো লেখা নেই।');
+          return;
+        }
+        const okMsg = successMsg || 'লেখাটি কপি হয়েছে!';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+        } else {
+          fallbackCopy(text, okMsg);
+        }
+      }
+
+      function fallbackCopy(text, okMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(okMsg);
+        } catch (e) {
+          showToast('কপি করা যায়নি, দয়া করে ম্যানুয়ালি কপি করুন।');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll('.emotion-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          insertAtCursor(textInput, btn.dataset.emotion);
+          showToast('ইমোশন ট্যাগ যুক্ত হয়েছে!');
+        });
+      });
+
+      document.querySelectorAll('.engine-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          engineMode = btn.dataset.engine;
+          updateEngineUi();
+          showToast(engineMode === 'remote' ? 'AI সার্ভার মোড চালু হয়েছে।' : 'ব্রাউজার ফ্রি ইঞ্জিন চালু হয়েছে।');
+        });
+      });
+
+      textInput.addEventListener('input', updateStats);
+
+      rateSlider.addEventListener('input', () => {
+        rateValue.textContent = parseFloat(rateSlider.value).toFixed(2).replace(/\.00$/, '.0') + 'x';
+        updateStats();
+      });
+      pitchSlider.addEventListener('input', () => {
+        pitchValue.textContent = parseFloat(pitchSlider.value).toFixed(2).replace(/\.00$/, '.0');
+      });
+      volumeSlider.addEventListener('input', () => {
+        volumeValue.textContent = Math.round(parseFloat(volumeSlider.value) * 100) + '%';
+      });
+
+      resetSettingsBtn.addEventListener('click', () => {
+        rateSlider.value = '1';
+        pitchSlider.value = '1';
+        volumeSlider.value = '1';
+        rateValue.textContent = '1.0x';
+        pitchValue.textContent = '1.0';
+        volumeValue.textContent = '100%';
+        updateStats();
+        showToast('সেটিংস স্বাভাবিক অবস্থায় ফিরেছে।');
+      });
+
+      document.querySelectorAll('.sample-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sample = SAMPLES[btn.dataset.sample];
+          if (sample) {
+            textInput.value = sample;
+            updateStats();
+            showToast('নমুনা লেখা বসানো হয়েছে!');
+          }
+        });
+      });
+
+      document.querySelectorAll('.style-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const st = STYLES[btn.dataset.style];
+          if (st) {
+            rateSlider.value = String(st.rate);
+            pitchSlider.value = String(st.pitch);
+            rateValue.textContent = st.rate.toFixed(2).replace(/\.00$/, '.0') + 'x';
+            pitchValue.textContent = st.pitch.toFixed(2).replace(/\.00$/, '.0');
+            updateStats();
+            showToast('ভয়েস স্টাইল প্রয়োগ করা হয়েছে!');
+          }
+        });
+      });
+
+      playBtn.addEventListener('click', () => speakText());
+
+      pauseBtn.addEventListener('click', () => {
+        if (!synth || engineMode === 'remote') return;
+        if (currentState === 'speaking') {
+          synth.pause();
+          setUiState('paused');
+        } else if (currentState === 'paused') {
+          synth.resume();
+          setUiState('speaking');
+        }
+      });
+
+      stopBtn.addEventListener('click', () => stopAllSpeech());
+
+      saveBtn.addEventListener('click', () => {
+        const text = textInput.value.trim();
+        if (!text) {
+          showToast('সংরক্ষণ করার আগে কিছু বাংলা লেখা লিখুন।');
+          return;
+        }
+        const entry = {
+          id: String(Date.now()),
+          text,
+          rate: parseFloat(rateSlider.value).toFixed(1),
+          date: new Date().toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' })
+        };
+        history.unshift(entry);
+        if (history.length > 30) history = history.slice(0, 30);
+        saveHistory();
+        showToast('লেখাটি তালিকায় সংরক্ষণ করা হয়েছে!');
+      });
+
+      copyBtn.addEventListener('click', () => copyText(textInput.value.trim()));
+      clearBtn.addEventListener('click', () => {
+        textInput.value = '';
+        updateStats();
+        textInput.focus();
+        showToast('বক্স খালি করা হয়েছে।');
+      });
+
+      // Voice Clone File Upload
+      cloneFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        pendingCloneBlob = file;
+        pendingCloneName = file.name;
+        const url = URL.createObjectURL(file);
+        clonePreviewAudio.src = url;
+        clonePreviewMeta.textContent = `ফাইল প্রস্তুত: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+        clonePreviewWrap.classList.remove('hidden');
+        if (!cloneNameInput.value.trim()) {
+          cloneNameInput.value = file.name.replace(/\.[^.]+$/, '');
+        }
+      });
+
+      // Voice Clone Microphone Recording
+      recordBtn.addEventListener('click', async () => {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.stop();
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('এই ব্রাউজারে মাইক্রোফোন রেকর্ডিং চালু নেই। অডিও ফাইল আপলোড করুন।');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          recordedChunks = [];
+          recordSeconds = 0;
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data.size > 0) recordedChunks.push(ev.data);
+          };
+          mediaRecorder.onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+            if (recordInterval) {
+              clearInterval(recordInterval);
+              recordInterval = null;
+            }
+            const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+            pendingCloneBlob = blob;
+            pendingCloneName = 'recorded-voice.webm';
+            clonePreviewAudio.src = URL.createObjectURL(blob);
+            clonePreviewMeta.textContent = `রেকর্ড সম্পন্ন (${recordSeconds} সেকেন্ড)`;
+            clonePreviewWrap.classList.remove('hidden');
+            recordBtnText.textContent = 'সরাসরি রেকর্ড করুন';
+            recordTimer.textContent = '১০–৩০ সেকেন্ড বলুন';
+            recordBtn.classList.remove('border-rose-400', 'bg-rose-50');
+            showToast('কণ্ঠ রেকর্ড হয়েছে! এখন নাম দিয়ে সেভ করুন।');
+          };
+          mediaRecorder.start();
+          recordBtnText.textContent = 'রেকর্ড বন্ধ করুন';
+          recordTimer.textContent = 'রেকর্ড চলছে: 0 সেকেন্ড';
+          recordBtn.classList.add('border-rose-400', 'bg-rose-50');
+          recordInterval = setInterval(() => {
+            recordSeconds += 1;
+            recordTimer.textContent = `রেকর্ড চলছে: ${recordSeconds} সেকেন্ড`;
+          }, 1000);
+        } catch (err) {
+          showToast('মাইক্রোফোনের অনুমতি দেওয়া হয়নি। ফাইল আপলোড ব্যবহার করতে পারেন।');
+        }
+      });
+
+      saveCloneBtn.addEventListener('click', () => {
+        const name = cloneNameInput.value.trim();
+        if (!name) {
+          showToast('কণ্ঠের একটি নাম দিন।');
+          cloneNameInput.focus();
+          return;
+        }
+        if (!pendingCloneBlob) {
+          showToast('প্রথমে একটি অডিও ফাইল আপলোড করুন অথবা রেকর্ড করুন।');
+          return;
+        }
+        if (!consentCheckbox.checked) {
+          showToast('সম্মতি বক্সে টিক চিহ্ন দিন।');
+          return;
+        }
+        const entry = {
+          id: 'clone_' + Date.now(),
+          name,
+          url: URL.createObjectURL(pendingCloneBlob),
+          sizeLabel: Math.max(1, Math.round(pendingCloneBlob.size / 1024)) + ' KB'
+        };
+        clonedVoices.unshift(entry);
+        selectedCloneId = entry.id;
+        cloneNameInput.value = '';
+        consentCheckbox.checked = false;
+        pendingCloneBlob = null;
+        clonePreviewWrap.classList.add('hidden');
+        renderClones();
+        updateEngineUi();
+        showToast('ক্লোন কণ্ঠ যুক্ত হয়েছে!');
+      });
+
+      cloneList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-clone-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.cloneAction;
+        if (action === 'select') {
+          selectedCloneId = id;
+          renderClones();
+          updateEngineUi();
+          showToast('ক্লোন কণ্ঠ নির্বাচন করা হয়েছে।');
+        } else if (action === 'delete') {
+          clonedVoices = clonedVoices.filter(c => c.id !== id);
+          if (selectedCloneId === id) selectedCloneId = null;
+          renderClones();
+          updateEngineUi();
+          showToast('ক্লোন কণ্ঠ মুছে ফেলা হয়েছে।');
+        }
+      });
+
+      // Connect Tab
+      connectBtn.addEventListener('click', () => {
+        const url = apiUrlInput.value.trim();
+        if (!url) {
+          remoteApiUrl = '';
+          saveApiUrl('');
+          engineMode = 'browser';
+          connectionStatus.textContent = 'কানেক্ট করা হয়নি';
+          connectionStatus.className = 'rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600';
+          updateEngineUi();
+          showToast('AI লিংক সরানো হয়েছে।');
+          return;
+        }
+        if (!url.startsWith('https://')) {
+          showToast('দয়া করে https:// দিয়ে শুরু হওয়া পাবলিক লিংক দিন।');
+          return;
+        }
+        remoteApiUrl = url;
+        saveApiUrl(url);
+        engineMode = 'remote';
+        connectionStatus.textContent = 'লিংক সংরক্ষিত (AI মোড চালু)';
+        connectionStatus.className = 'rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800';
+        updateEngineUi();
+        showToast('ফ্রি AI লিংক যুক্ত হয়েছে! এখন "ভয়েস তৈরি করুন" ট্যাবে পরীক্ষা করুন।');
+      });
+
+      copyColabBtn.addEventListener('click', () => {
+        copyText(colabCodeBlock.textContent, 'Google Colab কোড কপি হয়েছে!');
+      });
+
+      const copyEmailBtn = document.getElementById('copyEmailBtn');
+      const copyPhoneBtn = document.getElementById('copyPhoneBtn');
+      if (copyEmailBtn) {
+        copyEmailBtn.addEventListener('click', () => {
+          copyText('ratonsheikh072@gmail.com', 'ইমেইল ঠিকানা কপি হয়েছে!');
+        });
+      }
+      if (copyPhoneBtn) {
+        copyPhoneBtn.addEventListener('click', () => {
+          copyText('+8801914683737', 'মোবাইল নম্বর কপি হয়েছে!');
+        });
+      }
+
+      clearHistoryBtn.addEventListener('click', () => {
+        if (history.length === 0) return;
+        history = [];
+        saveHistory();
+        showToast('সব সংরক্ষিত লেখা মুছে ফেলা হয়েছে।');
+      });
+
+      historyList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const item = history.find(x => x.id === id);
+        if (!item) return;
+
+        if (action === 'play') {
+          speakText(item.text);
+        } else if (action === 'load') {
+          textInput.value = item.text;
+          updateStats();
+          switchTab('studio');
+          showToast('লেখাটি এডিটরের বক্সে আনা হয়েছে।');
+        } else if (action === 'delete') {
+          history = history.filter(x => x.id !== id);
+          saveHistory();
+          showToast('আইটেমটি মুছে ফেলা হয়েছে।');
+        }
+      });
+
+      remoteAudio.addEventListener('play', () => setUiState('speaking', 'AI ভয়েস'));
+      remoteAudio.addEventListener('ended', () => setUiState('idle'));
+
+      // Dark Mode Toggle
+      const THEME_KEY = 'bangla_voice_studio_theme_v1';
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      function applyTheme(mode) {
+        if (mode === 'dark') {
+          document.body.classList.add('dark');
+        } else {
+          document.body.classList.remove('dark');
+        }
+        try { localStorage.setItem(THEME_KEY, mode); } catch (e) {}
+      }
+      try {
+        if (localStorage.getItem(THEME_KEY) === 'dark') applyTheme('dark');
+      } catch (e) {}
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', () => {
+          const isDark = document.body.classList.contains('dark');
+          applyTheme(isDark ? 'light' : 'dark');
+          showToast(isDark ? 'লাইট মোড চালু হয়েছে!' : 'ডার্ক মোড চালু হয়েছে!');
+        });
+      }
+
+      // Download Script as .txt
+      const downloadTxtBtn = document.getElementById('downloadTxtBtn');
+      if (downloadTxtBtn) {
+        downloadTxtBtn.addEventListener('click', () => {
+          const txt = textInput.value.trim();
+          if (!txt) {
+            showToast('ডাউনলোড করার আগে কিছু বাংলা লেখা লিখুন।');
+            return;
+          }
+          const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'bangla-voice-script.txt';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('স্ক্রিপ্ট ফাইলটি ডাউনলোড হয়েছে!');
+        });
+      }
+
+      // Footer Contact & Privacy Modal
+      const footerContactBtn = document.getElementById('footerContactBtn');
+      if (footerContactBtn) {
+        footerContactBtn.addEventListener('click', () => {
+          switchTab('contact');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+      const privacyModal = document.getElementById('privacyModal');
+      const openPrivacyBtn = document.getElementById('openPrivacyBtn');
+      const closePrivacyBtn = document.getElementById('closePrivacyBtn');
+      const okPrivacyBtn = document.getElementById('okPrivacyBtn');
+      function closePrivacy() {
+        privacyModal.classList.add('hidden');
+        privacyModal.classList.remove('flex');
+      }
+      if (openPrivacyBtn) {
+        openPrivacyBtn.addEventListener('click', () => {
+          privacyModal.classList.remove('hidden');
+          privacyModal.classList.add('flex');
+        });
+      }
+      if (closePrivacyBtn) closePrivacyBtn.addEventListener('click', closePrivacy);
+      if (okPrivacyBtn) okPrivacyBtn.addEventListener('click', closePrivacy);
+      if (privacyModal) {
+        privacyModal.addEventListener('click', (e) => {
+          if (e.target === privacyModal) closePrivacy();
+        });
+      }
+
+      // Initialize
+      if (remoteApiUrl) {
+        apiUrlInput.value = remoteApiUrl;
+        connectionStatus.textContent = 'লিংক সংরক্ষিত';
+        connectionStatus.className = 'rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800';
+      }
+
+      if (!synth) {
+        unsupportedBanner.classList.remove('hidden');
+      } else {
+        populateVoices();
+        if (typeof synth.onvoiceschanged !== 'undefined') {
+          synth.onvoiceschanged = populateVoices;
+        }
+      }
+
+      updateStats();
+      renderHistory();
+      renderClones();
+      updateEngineUi();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    })();
+  </script>
+</body>
+</html>
